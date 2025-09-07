@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tree Matching — เกมจับคู่พืชยืนต้นไทย</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-green: #2e7d32;
+      --light-green: #a5d6a7;
+      --pale-green: #e9f5e1;
+      --dark-green: #1b5e20;
+      --primary-brown: #5d4037;
+      --light-brown: #8d6e63;
+      --pale-brown: #d7ccc8;
+      --accent: #ffab00;
+      --danger: #c62828;
+      --success: #2e7d32;
+      --info: #1565c0;
+      --bg-light: #f9f9f9;
+    }
+    body {
+      font-family: "Mitr", "Tahoma", sans-serif;
+      background: linear-gradient(to bottom, var(--pale-green), #e0f2e1);
+      margin: 0;
+      padding: 0;
+      color: var(--primary-brown);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .container { flex: 1; max-width: 1000px; margin: auto; padding: 20px; text-align: center; }
+    .header {
+      background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+      padding: 20px; border-radius: 16px; margin-bottom: 20px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.15); color: white; position: relative; overflow: hidden;
+    }
+    h1 { margin: 0 0 10px 0; font-size: 2.2rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+    .subtitle { font-size: 1rem; opacity: 0.9; margin-bottom: 15px; }
+    .controls { background: rgba(255, 255, 255, 0.2); padding: 15px; border-radius: 12px; margin: 15px 0; }
+    select, button {
+      padding: 10px 16px; margin: 5px; border-radius: 10px; border: none;
+      font-family: "Mitr", sans-serif; font-size: 0.9rem; cursor: pointer;
+    }
+    #start { background: linear-gradient(to bottom, #4caf50, var(--primary-green)); color: white; }
+    #pause { background: linear-gradient(to bottom, #29b6f6, #0288d1); color: white; }
+    #reset { background: linear-gradient(to bottom, #ef5350, #c62828); color: white; }
+    #hint { background: linear-gradient(to bottom, #ffca28, #f57c00); color: white; }
+    .stats-container { background: white; border-radius: 16px; padding: 15px; margin: 20px 0; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .stat-item { background: #f5f5f5; padding: 10px; border-radius: 10px; }
+    .stat-value { font-weight: 500; color: var(--primary-green); font-size: 1.2rem; }
+    .progress-container { background: #eeeeee; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+    .progress { height: 16px; background: linear-gradient(to right, var(--light-green), var(--primary-green)); width: 100%; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; margin-top: 25px; }
+    .card { perspective: 1000px; cursor: pointer; height: 140px; }
+    .card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.6s; border-radius: 12px; }
+    .card.flip .card-inner { transform: rotateY(180deg); }
+    .card-front, .card-back {
+      position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+      display: flex; align-items: center; justify-content: center; border-radius: 12px;
+    }
+    .card-front { background: linear-gradient(135deg, var(--primary-brown), var(--light-brown)); color: white; font-size: 2rem; }
+    .card-back { background: #fff8e1; border: 2px solid var(--light-brown); transform: rotateY(180deg); color: var(--primary-brown); padding: 10px; }
+    .card-back img { max-width: 90%; max-height: 90%; border-radius: 8px; }
+    .toast {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+      background: var(--primary-green); color: white; padding: 14px 24px; border-radius: 30px;
+      opacity: 0; transition: all 0.5s; z-index: 1000;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+    .modal-content { background: white; padding: 20px; border-radius: 16px; max-width: 400px; width: 90%; text-align: center; }
+    @media (max-width: 600px) { .grid { grid-template-columns: repeat(3, 1fr); } .card { height: 120px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🌳 Tree Matching</h1>
+      <div class="subtitle">เกมจับคู่พืชยืนต้นไทย (ชื่อ ↔ รูป)</div>
+      <div class="controls">
+        <label>โหมด: 
+          <select id="mode">
+            <option value="normal">Normal</option>
+            <option value="time">Time Attack</option>
+          </select>
+        </label>
+        <label>ระดับ: 
+          <select id="difficulty">
+            <option value="easy">ง่าย</option>
+            <option value="medium">ปานกลาง</option>
+            <option value="hard">ยาก</option>
+          </select>
+        </label>
+        <button id="start">เริ่มเกม</button>
+        <button id="pause">หยุด</button>
+        <button id="reset">รีเซ็ต</button>
+        <button id="hint">คำใบ้</button>
+      </div>
+    </div>
+    <div class="stats-container">
+      <div class="stats">
+        <div class="stat-item">เวลา: <span id="time" class="stat-value">00:00</span></div>
+        <div class="stat-item">คู่ที่เจอ: <span id="pairs" class="stat-value">0</span></div>
+        <div class="stat-item">พลาด: <span id="miss" class="stat-value">0</span></div>
+        <div class="stat-item">คะแนน: <span id="score" class="stat-value">0</span></div>
+        <div class="stat-item">สถิติ: <span id="best" class="stat-value">-</span></div>
+      </div>
+      <div class="progress-container"><div id="bar" class="progress"></div></div>
+    </div>
+    <div id="grid" class="grid"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <h2 id="modal-title">จบเกม!</h2>
+      <p id="modal-msg">คุณทำได้ดีมาก 🎉</p>
+      <button id="modal-close">ปิด</button>
+    </div>
+  </div>
+
+  <script>
+  /* ============================
+   🌳 พืชยืนต้นไทย (100+ ต้น)
+   ============================ */
+const PLANTS = [
+  {
+    id: "teak",
+    name: "สัก",
+    img: "images/teak.jpg",
+    benefit: "ไม้เนื้อแข็ง ใช้สร้างบ้าน เฟอร์นิเจอร์",
+    region: "ภาคเหนือ"
+  },
+  {
+    id: "yangna",
+    name: "ยางนา",
+    img: "images/yangna.jpg",
+    benefit: "ให้ยางและไม้ ใช้ก่อสร้าง",
+    region: "ภาคอีสาน-ใต้"
+  },
+  {
+    id: "pradoo",
+    name: "ประดู่",
+    img: "images/pradoo.jpg",
+    benefit: "ไม้แข็งแรง นิยมทำเฟอร์นิเจอร์",
+    region: "ภาคอีสาน"
+  },
+  {
+    id: "payung",
+    name: "พะยูง",
+    img: "images/payung.jpg",
+    benefit: "ไม้ลายสวย มูลค่าสูง",
+    region: "อีสาน"
+  },
+  {
+    id: "makamong",
+    name: "มะค่าโมง",
+    img: "images/makamong.jpg",
+    benefit: "ไม้เนื้อแข็งและสวย",
+    region: "เหนือ-อีสาน"
+  },
+  {
+    id: "takhian",
+    name: "ตะเคียนทอง",
+    img: "images/takhian.jpg",
+    benefit: "ไม้ใหญ่ ใช้ก่อสร้าง",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "daeng",
+    name: "แดง",
+    img: "images/daeng.jpg",
+    benefit: "ไม้เนื้อแข็ง ใช้สร้างบ้าน",
+    region: "ภาคเหนือ-อีสาน"
+  },
+  {
+    id: "chingchan",
+    name: "ชิงชัน",
+    img: "images/chingchan.jpg",
+    benefit: "ไม้เนื้อดี สีสวย",
+    region: "อีสาน"
+  },
+  {
+    id: "kankrao",
+    name: "กันเกรา",
+    img: "images/kankrao.jpg",
+    benefit: "ไม้ดอกหอม และไม้ประดับ",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "saya",
+    name: "ไม้สยา",
+    img: "images/saya.jpg",
+    benefit: "ไม้แข็งแรง ใช้ก่อสร้าง",
+    region: "ภาคเหนือ"
+  },
+
+  // 🌸 ไม้ดอก
+  {
+    id: "rajak",
+    name: "ราชพฤกษ์",
+    img: "images/rajak.jpg",
+    benefit: "ดอกเหลืองอร่าม ต้นไม้ประจำชาติ",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "chaiphruek",
+    name: "ชัยพฤกษ์",
+    img: "images/chaiphruek.jpg",
+    benefit: "ไม้ดอกสีชมพูสวยงาม",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "kalaphruek",
+    name: "กัลปพฤกษ์",
+    img: "images/kalaphruek.jpg",
+    benefit: "ไม้ดอกสวย นิยมปลูกริมถนน",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "inthanin",
+    name: "อินทนิลน้ำ",
+    img: "images/inthanin.jpg",
+    benefit: "ไม้ดอกสีม่วง นิยมปลูกประดับ",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "inthaninbok",
+    name: "อินทนิลบก",
+    img: "images/inthaninbok.jpg",
+    benefit: "ไม้ดอกม่วงบานสะพรั่ง",
+    region: "ภาคเหนือ"
+  },
+  {
+    id: "peep",
+    name: "ปีบ/กาสะลอง",
+    img: "images/peep.jpg",
+    benefit: "ดอกหอม ใช้ปลูกประดับ",
+    region: "เหนือ"
+  },
+  {
+    id: "champa",
+    name: "จำปา",
+    img: "images/champa.jpg",
+    benefit: "ดอกหอม ใช้ทำมาลัย",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "jumpee",
+    name: "จำปี",
+    img: "images/jumpee.jpg",
+    benefit: "ไม้ดอกหอม นิยมปลูกในบ้าน",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "pudson",
+    name: "พุดซ้อน",
+    img: "images/pudson.jpg",
+    benefit: "ไม้ดอกสีขาว ใช้ประดับ",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "bunnak",
+    name: "บุนนาค",
+    img: "images/bunnak.jpg",
+    benefit: "ไม้ดอกหอม และไม้ใหญ่",
+    region: "ภาคใต้"
+  },
+
+  // 🍎 ไม้ผล
+  {
+    id: "mango",
+    name: "มะม่วง",
+    img: "images/mango.jpg",
+    benefit: "ไม้ผลเศรษฐกิจสำคัญ",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "coconut",
+    name: "มะพร้าว",
+    img: "images/coconut.jpg",
+    benefit: "ผลกินได้ ใช้ทำอาหารและก่อสร้าง",
+    region: "ใต้-ชายฝั่ง"
+  },
+  {
+    id: "lamyai",
+    name: "ลำไย",
+    img: "images/lamyai.jpg",
+    benefit: "ผลไม้เศรษฐกิจภาคเหนือ",
+    region: "เหนือ"
+  },
+  {
+    id: "linchee",
+    name: "ลิ้นจี่",
+    img: "images/linchee.jpg",
+    benefit: "ไม้ผลรสหวานอมเปรี้ยว",
+    region: "เหนือ"
+  },
+  {
+    id: "mangosteen",
+    name: "มังคุด",
+    img: "images/mangosteen.jpg",
+    benefit: "ราชินีแห่งผลไม้",
+    region: "ใต้"
+  },
+  {
+    id: "durian",
+    name: "ทุเรียน",
+    img: "images/durian.jpg",
+    benefit: "ราชาแห่งผลไม้",
+    region: "ตะวันออก-ใต้"
+  },
+  {
+    id: "rambutan",
+    name: "เงาะ",
+    img: "images/rambutan.jpg",
+    benefit: "ผลไม้รสหวาน",
+    region: "ใต้"
+  },
+  {
+    id: "pomelo",
+    name: "ส้มโอ",
+    img: "images/pomelo.jpg",
+    benefit: "ไม้ผลรสเปรี้ยวอมหวาน",
+    region: "ภาคกลาง"
+  },
+  {
+    id: "tamarind",
+    name: "มะขาม",
+    img: "images/tamarind.jpg",
+    benefit: "ผลใช้ประกอบอาหาร",
+    region: "ทั่วประเทศ"
+  },
+  {
+    id: "jackfruit",
+    name: "ขนุน",
+    img: "images/jackfruit.jpg",
+    benefit: "ผลไม้และไม้ใช้ทำเฟอร์นิเจอร์",
+    region: "ทั่วประเทศ"
+  },
+
+  // ………………… (ต่ออีก 90+ ต้น)
+];
+
+
+
+
+  const $ = sel => document.querySelector(sel);
+  const grid = $('#grid'), timeEl = $('#time'), pairsEl = $('#pairs'), missEl = $('#miss'),
+        scoreEl = $('#score'), bestEl = $('#best'), toast = $('#toast'), bar = $('#bar'),
+        modeSel = $('#mode'), diffSel = $('#difficulty'), startBtn = $('#start'),
+        pauseBtn = $('#pause'), resetBtn = $('#reset'), hintBtn = $('#hint'),
+        modal = $('#modal'), modalTitle = $('#modal-title'), modalMsg = $('#modal-msg'),
+        modalClose = $('#modal-close');
+
+  let state = {pairs:0,miss:0,score:0,mode:"normal",first:null,second:null,lock:false,
+               timer:null,startTime:0,elapsed:0,paused:false,best:localStorage.getItem("treeBest")||null,timeLimit:60};
+
+  function shuffle(arr){return arr.sort(()=>Math.random()-0.5);}
+  function formatTime(sec){const m=String(Math.floor(sec/60)).padStart(2,'0');const s=String(sec%60).padStart(2,'0');return `${m}:${s}`;}
+  function showToast(msg,color="#2e7d32"){toast.textContent=msg;toast.style.background=color;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2000);}
+  function showModal(title,msg){modalTitle.textContent=title;modalMsg.textContent=msg;modal.style.display="flex";}
+  modalClose.addEventListener("click",()=>modal.style.display="none");
+
+  function startTimer(){if(state.timer) clearInterval(state.timer);state.startTime=Date.now()-(state.elapsed*1000);
+    state.timer=setInterval(()=>{if(state.paused) return;const elapsedSec=Math.floor((Date.now()-state.startTime)/1000);state.elapsed=elapsedSec;
+      if(state.mode==='time'){const left=state.timeLimit-elapsedSec;timeEl.textContent=formatTime(Math.max(0,left));bar.style.width=Math.max(0,(left/state.timeLimit)*100)+"%";
+        if(left<=0){clearInterval(state.timer);endGame("หมดเวลา!",false);}} else {timeEl.textContent=formatTime(elapsedSec);bar.style.width="100%";}},1000);}
+  function stopTimer(){if(state.timer) clearInterval(state.timer);}
+
+  function createCard(content,pairId,isImage=false){
+    const card=document.createElement("div");card.className="card";card.dataset.pair=pairId;
+    const inner=document.createElement("div");inner.className="card-inner";
+    const front=document.createElement("div");front.className="card-front";front.textContent="?";
+    const back=document.createElement("div");back.className="card-back";
+    if(isImage){const img=document.createElement("img");img.src=content;back.appendChild(img);}else{back.textContent=content;}
+    inner.appendChild(front);inner.appendChild(back);card.appendChild(inner);
+    card.addEventListener('click',()=>flipCard(card));return card;
+  }
+  function flipCard(card){if(card.classList.contains("flip")||state.lock||state.paused) return;card.classList.add("flip");
+    if(!state.first){state.first=card;} else {state.second=card;state.lock=true;setTimeout(checkMatch,800);}}
+  function checkMatch(){const f=state.first,s=state.second;if(!f||!s){state.lock=false;return;}
+    if(f.dataset.pair===s.dataset.pair){state.pairs++;state.score+=10;showToast("จับคู่ได้!","green");}
+    else{f.classList.remove("flip");s.classList.remove("flip");state.miss++;state.score=Math.max(0,state.score-2);showToast("ไม่ตรง!","red");}
+    updateStats();state.first=null;state.second=null;state.lock=false;checkWin();}
+  function updateStats(){pairsEl.textContent=state.pairs;missEl.textContent=state.miss;scoreEl.textContent=state.score;if(state.best) bestEl.textContent=state.best;}
+  function initGame(){
+    state={pairs:0,miss:0,score:0,mode:modeSel.value,first:null,second:null,lock:false,
+           timer:null,startTime:0,elapsed:0,paused:false,best:localStorage.getItem("treeBest")||null,
+           timeLimit:diffSel.value==="easy"?60:diffSel.value==="medium"?45:30};
+    grid.innerHTML="";let count=diffSel.value==="easy"?3:diffSel.value==="medium"?4:5;
+    let chosen=shuffle([...PLANTS]).slice(0,count);let cards=[];
+    chosen.forEach(p=>{cards.push(createCard(p.img,p.id,true));cards.push(createCard(p.name,p.id));});
+    cards=shuffle(cards);cards.forEach(c=>grid.appendChild(c));updateStats();startTimer();}
+  function endGame(msg,win=true){stopTimer();if(win){if(!state.best||state.score>state.best){localStorage.setItem("treeBest",state.score);state.best=state.score;}
+    showModal("ชนะ!",`คุณทำคะแนนได้ ${state.score} คะแนน`);}else{showModal("แพ้!",msg);}updateStats();}
+  function checkWin(){if(state.pairs===grid.children.length/2){endGame("คุณจับคู่สำเร็จ!",true);}}
+  function togglePause(){state.paused=!state.paused;pauseBtn.textContent=state.paused?"เล่นต่อ":"หยุด";}
+  function useHint(){if(state.score<5){showToast("คะแนนไม่พอ!","red");return;}state.score-=5;
+    let hidden=[...grid.querySelectorAll(".card")].filter(c=>!c.classList.contains("flip"));if(hidden.length<2){showToast("ไม่มีไพ่ให้ใบ้แล้ว!");return;}
+    let pick=shuffle(hidden).slice(0,2);pick.forEach(c=>c.classList.add("flip"));setTimeout(()=>pick.forEach(c=>c.classList.remove("flip")),1000);updateStats();}
+  startBtn.addEventListener('click',initGame);resetBtn.addEventListener('click',initGame);pauseBtn.addEventListener('click',togglePause);hintBtn.addEventListener('click',useHint);
+  </script>
+</body>
+</html>
