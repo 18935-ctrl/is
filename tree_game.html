@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tree Matching Game - เกมจับคู่ไม้ยืนต้น</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                    },
+                    colors: {
+                        earth: {
+                            50: '#f9f7f5',
+                            100: '#efebe6',
+                            200: '#dcd3cc',
+                            300: '#bfaf9f',
+                            400: '#a38b75',
+                            500: '#8c735d',
+                            600: '#735b4c',
+                            700: '#5f4b40',
+                            800: '#4f3f38',
+                            900: '#423631',
+                        },
+                        leaf: {
+                            50: '#f3faf4',
+                            100: '#e2f4e5',
+                            200: '#c5e8cb',
+                            300: '#98d4a3',
+                            400: '#64b974',
+                            500: '#3c9b4f',
+                            600: '#2d7d3d',
+                            700: '#266334',
+                            800: '#224f2d',
+                            900: '#1d4127',
+                        }
+                    },
+                    animation: {
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                        'pop': 'pop 0.3s ease-out forwards',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        },
+                        pop: {
+                            '0%': { transform: 'scale(0.8)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        .bg-pattern {
+            background-image: radial-gradient(#2d7d3d 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+
+<body class="bg-earth-100 bg-pattern text-earth-900 min-h-screen flex flex-col overflow-hidden">
+
+    <!-- Language Toggle (Fixed) -->
+    <div class="fixed top-4 right-4 z-50">
+        <button id="langToggle"
+            class="px-4 py-2 rounded-full bg-white/80 backdrop-blur shadow-lg hover:bg-white text-leaf-700 font-bold transition text-sm flex items-center gap-2">
+            🌐 <span>EN | TH</span>
+        </button>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="mainMenu"
+        class="absolute inset-0 z-40 flex flex-col items-center justify-center bg-gradient-to-br from-leaf-50 to-earth-100 p-4 transition-opacity duration-500">
+        <div class="text-center mb-12 animate-float">
+            <h1 class="text-5xl md:text-7xl font-bold text-leaf-800 mb-2 drop-shadow-sm">Tree Match</h1>
+            <p class="text-xl md:text-2xl text-leaf-600 font-light" data-key="subtitle">เกมจับคู่ไม้ยืนต้น</p>
+        </div>
+
+        <div class="grid gap-4 w-full max-w-sm">
+            <button onclick="startGame('classic')"
+                class="group relative w-full py-4 bg-white hover:bg-leaf-50 rounded-xl shadow-md transition-all hover:-translate-y-1 hover:shadow-lg border-2 border-transparent hover:border-leaf-300">
+                <div class="flex items-center justify-between px-6">
+                    <div class="text-left">
+                        <h3 class="font-bold text-lg text-gray-800 group-hover:text-leaf-700" data-key="modeClassic">
+                            Classic</h3>
+                        <p class="text-sm text-gray-500" data-key="descClassic">8 Pairs • Relaxed</p>
+                    </div>
+                    <span class="text-2xl">🌱</span>
+                </div>
+            </button>
+
+            <button onclick="startGame('hard')"
+                class="group relative w-full py-4 bg-white hover:bg-leaf-50 rounded-xl shadow-md transition-all hover:-translate-y-1 hover:shadow-lg border-2 border-transparent hover:border-leaf-300">
+                <div class="flex items-center justify-between px-6">
+                    <div class="text-left">
+                        <h3 class="font-bold text-lg text-gray-800 group-hover:text-leaf-700" data-key="modeHard">Hard
+                            Challenge</h3>
+                        <p class="text-sm text-gray-500" data-key="descHard">12 Pairs • Brain Teaser</p>
+                    </div>
+                    <span class="text-2xl">🌳</span>
+                </div>
+            </button>
+
+            <button onclick="startGame('timeAttack')"
+                class="group relative w-full py-4 bg-white hover:bg-leaf-50 rounded-xl shadow-md transition-all hover:-translate-y-1 hover:shadow-lg border-2 border-transparent hover:border-red-300">
+                <div class="flex items-center justify-between px-6">
+                    <div class="text-left">
+                        <h3 class="font-bold text-lg text-gray-800 group-hover:text-red-600" data-key="modeTime">Time
+                            Attack</h3>
+                        <p class="text-sm text-gray-500" data-key="descTime">8 Pairs • 60s Limit</p>
+                    </div>
+                    <span class="text-2xl">⏱️</span>
+                </div>
+            </button>
+        </div>
+
+        <div class="mt-8 text-sm text-earth-500">
+            Select a mode to start • เลือกโหมดเพื่อเริ่มเกม
+        </div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="gameScreen"
+        class="flex-1 flex flex-col items-center w-full max-w-6xl mx-auto p-4 transition-opacity duration-500 opacity-0 pointer-events-none absolute inset-0">
+
+        <!-- Game Header -->
+        <header class="w-full flex justify-between items-center mb-6 pt-2">
+            <button onclick="showMenu()"
+                class="text-earth-600 hover:text-earth-800 font-semibold flex items-center gap-2 py-2 px-3 rounded-lg hover:bg-earth-200/50 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+                <span data-key="back">Back</span>
+            </button>
+            <div class="flex gap-8">
+                <div class="text-center">
+                    <div class="text-xs text-earth-500 uppercase tracking-wider font-bold mb-1" data-key="time">Time
+                    </div>
+                    <div id="timer" class="text-3xl font-bold font-mono text-leaf-700 tabular-nums">00:00</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-earth-500 uppercase tracking-wider font-bold mb-1" data-key="moves">Moves
+                    </div>
+                    <div id="moveCounter" class="text-3xl font-bold font-mono text-leaf-700 tabular-nums">0</div>
+                </div>
+            </div>
+            <div class="w-24"></div> <!-- Spacer for balance -->
+        </header>
+
+        <!-- Game Grid -->
+        <main class="w-full flex1 overflow-y-auto custom-scrollbar pb-4 flex justify-center items-start">
+            <div id="gameGrid" class="grid w-full max-w-4xl gap-3 sm:gap-4 mx-auto">
+                <!-- Cards injected here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- WIN/LOSE MODAL -->
+    <div id="resultModal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center transform scale-90 transition-transform duration-300 relative overflow-hidden"
+            id="modalContent">
+            <!-- Confetti or Background decoration -->
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-leaf-300 via-leaf-500 to-leaf-300"></div>
+
+            <div class="w-24 h-24 bg-leaf-50 rounded-full flex items-center justify-center mx-auto mb-4 text-5xl shadow-inner"
+                id="resultIcon">
+                🏆
+            </div>
+            <h2 id="modalTitle" class="text-3xl font-bold text-gray-800 mb-2">You Win!</h2>
+            <p id="modalDesc" class="text-earth-600 mb-8 px-4">Great botanical skills!</p>
+
+            <div class="flex justify-center gap-8 mb-8 bg-earth-50 py-4 rounded-xl">
+                <div>
+                    <div class="text-xs text-gray-500 uppercase font-bold tracking-wide" data-key="time">Time</div>
+                    <div id="finalTime" class="text-xl font-bold text-leaf-700">00:00</div>
+                </div>
+                <div>
+                    <div class="text-xs text-gray-500 uppercase font-bold tracking-wide" data-key="moves">Moves</div>
+                    <div id="finalMoves" class="text-xl font-bold text-leaf-700">0</div>
+                </div>
+            </div>
+
+            <div class="grid gap-3">
+                <button id="btnPlayAgain"
+                    class="w-full py-3.5 bg-leaf-600 hover:bg-leaf-700 text-white rounded-xl font-bold text-lg shadow-lg transition transform hover:-translate-y-0.5 active:translate-y-0"
+                    data-key="playAgain">
+                    Play Again
+                </button>
+                <button onclick="showMenu()"
+                    class="w-full py-3.5 bg-white border-2 border-earth-200 hover:bg-earth-50 text-earth-700 rounded-xl font-bold text-lg transition"
+                    data-key="menu">
+                    Main Menu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Data ---
+        // Expanded tree data
+        const fullTreeData = [
+            { id: 1, name_th: "สัก", name_en: "Teak", desc_th: "ไม้เนื้อแข็งทนทาน ลายสวย นิยมทำเฟอร์นิเจอร์", desc_en: "Durable hard wood, beautiful grain, popular for furniture." },
+            { id: 2, name_th: "ราชพฤกษ์ (คูน)", name_en: "Golden Shower", desc_th: "ดอกสีเหลืองอร่าม เป็นดอกไม้ประจำชาติไทย", desc_en: "Bright yellow flowers, Thailand's national flower." },
+            { id: 3, name_th: "ยางนา", name_en: "Yang Na", desc_th: "ไม้สูงใหญ่ ผลมีปีกสีแดง บินหมุนได้", desc_en: "Tall tree, red winged fruit that spins when falling." },
+            { id: 4, name_th: "พะยอม", name_en: "Payom", desc_th: "ดอกสีขาว กลิ่นหอมเย็น ออกดอกช่วงฤดูหนาว", desc_en: "White flowers, cool fragrance, blooms in winter." },
+            { id: 5, name_th: "ตะเคียน", name_en: "Takhian", desc_th: "ไม้เนื้อแข็ง เรือโบราณมักทำจากไม้นี้ เชื่อว่ามีนางไม้", desc_en: "Hardwood used for ancient boats, believed to have spirits." },
+            { id: 6, name_th: "จำปา", name_en: "Champaca", desc_th: "ดอกสีเหลืองส้ม กลิ่นหอมฟุ้ง นิยมร้อยมาลัย", desc_en: "Orange-yellow flowers, strong fragrance, used in garlands." },
+            { id: 7, name_th: "แก้วเจ้าจอม", name_en: "Lignum Vitae", desc_th: "ดอกสีฟ้าม่วง ใบสวยงาม เป็นไม้ประดับหายาก", desc_en: "Blue-purple flowers, beautiful leaves, rare ornamental tree." },
+            { id: 8, name_th: "กระบาก", name_en: "Krabak", desc_th: "ไม้ต้นขนาดใหญ่ ลลำต้นเปลาตรง ใช้ในการก่อสร้าง", desc_en: "Large tree with straight trunk, used in construction." },
+            { id: 9, name_th: "ฝรั่ง", name_en: "Guava", desc_th: "ไม้ยืนต้นขนาดเล็ก ผลกินได้ รสหวานกรอบ", desc_en: "Small tree, edible fruit, sweet and crispy." },
+            { id: 10, name_th: "เงาะ", name_en: "Rambutan", desc_th: "ผลมีขนสีแดง รสหวานฉ่ำ", desc_en: "Red hairy fruit, sweet and juicy." },
+            { id: 11, name_th: "ลำดวน", name_en: "Lamduan", desc_th: "ดอกมี 3 กลีบ กลิ่นหอมเย็น เป็นดอกไม้ประจำผู้สูงอายุ", desc_en: "3-petaled flower, cool fragrance, symbol of the elderly." },
+            { id: 12, name_th: "ลำพู", name_en: "Lamphu (Cork Tree)", desc_th: "ไม้ริมน้ำ รากหายใจโผล่พ้นน้ำ เป็นที่อยู่หิ่งห้อย", desc_en: "Riverside tree, aerial roots, home to fireflies." },
+            { id: 13, name_th: "อโศกน้ำ", name_en: "Asoka", desc_th: "ดอกสีส้มแดง เป็นช่อสวยงาม", desc_en: "Orange-red flowers, beautiful clusters." },
+            { id: 14, name_th: "อโศกเหลือง", name_en: "Yellow Saraca", desc_th: "ดอกสีเหลืองสดใส ออกเป็นช่อใหญ่", desc_en: "Bright yellow flowers in large clusters." },
+            { id: 15, name_th: "อโศกอินเดีย", name_en: "Mast Tree", desc_th: "ทรงพุ่มสูงชลูด ใบเรียวยาว ปลูกบังลม", desc_en: "Tall slender shape, long leaves, used as windbreak." },
+            { id: 16, name_th: "อาเคเชีย", name_en: "Acacia", desc_th: "ไม้ตระกูลถั่ว ดอกสีเหลืองฟู", desc_en: "Legume family, fluffy yellow flowers." },
+            { id: 17, name_th: "กระดังงา", name_en: "Ylang-Ylang", desc_th: "ดอกกลีบยาว กลิ่นหอมแรง ใช้ทำน้ำหอม", desc_en: "Long petals, strong fragrance, used in perfumes." },
+            { id: 18, name_th: "กระโดน", name_en: "Tummy-wood", desc_th: "ผลขนาดใหญ่ คล้ายลูกปืนใหญ่ ดอกบานกลางคืน", desc_en: "Large fruit like cannonball, blooms at night." },
+            { id: 19, name_th: "กระเบาใหญ่", name_en: "Chaulmoogra", desc_th: "เมล็ดเคยใช้รักษาโรคเรื้อน", desc_en: "Seeds were used to treat leprosy." },
+            { id: 20, name_th: "กำยาน", name_en: "Frankincense", desc_th: "ยางไม้มีกลิ่นหอม ใช้ในพิธีกรรม", desc_en: "Aromatic resin, used in rituals." },
+            { id: 21, name_th: "กุ่มบก", name_en: "Sacred Garlic Pear", desc_th: "ดอกสีขาวเปลี่ยนเป็นเหลือง เกสรสีม่วง", desc_en: "Flowers turn white to yellow, purple stamens." },
+            { id: 22, name_th: "ตะเคียนชันตาแมว", name_en: "Hopea Recopei", desc_th: "ยางไม้ใสเหมือนตาแมว", desc_en: "Clear resin like a cat's eye." },
+            { id: 23, name_th: "ตะเคียนหิน", name_en: "Hopea Ferrea", desc_th: "เนื้อไม้แข็งและหนักมาก", desc_en: "Very hard and heavy wood." },
+            { id: 24, name_th: "ตะบูนขาว", name_en: "Cannonball Mangrove", desc_th: "ไม้ป่าชายเลน ผลกลมใหญ่คล้ายผลส้ม", desc_en: "Mangrove tree, large round fruit like orange." },
+            { id: 25, name_th: "ตานดำ", name_en: "Diospyros", desc_th: "ไม้เนื้อแข็ง สีดำ ใช้ทำเครื่องดนตรี", desc_en: "Black hard wood, used for musical instruments." },
+            { id: 26, name_th: "แตงกวาต้น", name_en: "Cucumber Tree", desc_th: "ผลคล้ายแตงกวา ห้อยลงมาจากกิ่ง", desc_en: "Fruit looks like cucumber hanging from branches." },
+            { id: 27, name_th: "สนใบพาย", name_en: "Podocarpus", desc_th: "ใบคล้ายพาย นิยมปลูกประดับ", desc_en: "Paddle-shaped leaves, popular ornamental." },
+            { id: 28, name_th: "สนประดิพัทธ์", name_en: "Ironwood", desc_th: "ใบเป็นเส้นฝอย ลำต้นสูงตรง", desc_en: "Needle-like leaves, tall straight trunk." },
+            { id: 29, name_th: "สนมังกร", name_en: "Dragon Pine", desc_th: "ทรงพุ่มบิดเกลียวสวยงามเหมือนมังกร", desc_en: "Twisted shape like a dragon." },
+            { id: 30, name_th: "ส้มแขก", name_en: "Garcinia", desc_th: "ผลรสเปรี้ยว ใช้ปรุงอาหารและลดความอ้วน", desc_en: "Sour fruit, used in cooking and diet supplements." },
+            { id: 31, name_th: "สมอไทย", name_en: "Chebulic Myrobaran", desc_th: "ผลเป็นยาสมุนไพร ระบายอ่อนๆ", desc_en: "Fruit is herbal medicine, mild laxative." },
+            { id: 32, name_th: "สมอพิเภก", name_en: "Belleric Myrobaran", desc_th: "หนึ่งในตรีผลา แก้ไอ ขับเสมหะ", desc_en: "Part of Triphala, cures cough and phlegm." },
+            { id: 33, name_th: "สะเดาเทียม", name_en: "Sentang", desc_th: "โตเร็ว เนื้อไม้คุณภาพดี ใช้ทำเฟอร์นิเจอร์", desc_en: "Fast growing, good wood for furniture." },
+            { id: 34, name_th: "สาเก", name_en: "Breadfruit", desc_th: "ผลขนาดใหญ่ เนื้อแป้ง นำมาเชื่อมได้", desc_en: "Large starchy fruit, can be candied." },
+            { id: 35, name_th: "สาธร", name_en: "Millettia", desc_th: "ไม้ประจำจังหวัดนครราชสีมา เนื้อไม้ลายสวย", desc_en: "Provincial tree of Korat, beautiful wood grain." },
+            { id: 36, name_th: "สารภี", name_en: "Mammea", desc_th: "ดอกมีกลิ่นหอม เป็นยาสมุนไพร", desc_en: "Fragrant flowers, used as herbal medicine." },
+            { id: 37, name_th: "พญาสัตบรรณ", name_en: "Blackboard Tree", desc_th: "กลิ่นดอกแรงมากช่วงเย็น นิยมปลูกบังแดด", desc_en: "Strong scent in evening, grants good shade." },
+            { id: 38, name_th: "พระเจ้าห้าพระองค์", name_en: "Dracontomelon", desc_th: "ผลมีรอยบุ๋ม 5 รอย คล้ายพระ 5 องค์", desc_en: "Fruit has 5 indentations like 5 Buddhas." },
+            { id: 39, name_th: "พุทราจีน", name_en: "Chinese Jujube", desc_th: "ผลทานได้ รสหวาน แปรรูปเป็นพุทราเชื่อม", desc_en: "Edible sweet fruit, often candied." },
+            { id: 40, name_th: "เพกา", name_en: "Broken Bones Tree", desc_th: "ฝักยาวแบน กินกับน้ำพริกได้", desc_en: "Long flat pods, eaten with chili paste." },
+            { id: 41, name_th: "มะขวิด", name_en: "Wood Apple", desc_th: "เปลือกแข็งมาก เนื้อในสีดำรสเปรี้ยวอมหวาน", desc_en: "Hard shell, black pulp, sour-sweet taste." },
+            { id: 42, name_th: "มะขาม", name_en: "Tamarind", desc_th: "ฝักรสเปรี้ยวหรือหวาน ใบอ่อนกินได้", desc_en: "Sour or sweet pods, edible young leaves." },
+            { id: 43, name_th: "มะตาด", name_en: "Elephant Apple", desc_th: "ผลกลมใหญ่ กลีบเลี้ยงหุ้มผลหนา ทำแกงส้ม", desc_en: "Large round fruit, thick sepals, used in curry." },
+            { id: 44, name_th: "มะยม", name_en: "Star Gooseberry", desc_th: "ผลเล็กเปรี้ยว เชื่อว่าปลูกแล้วคนนิยมชมชอบ", desc_en: "Small sour fruit, believed to bring popularity." },
+            { id: 45, name_th: "มะฮอกกานี", name_en: "Mahogany", desc_th: "เนื้อไม้สีแดงเข้ม ราคาแพง", desc_en: "Deep red wood, expensive." },
+            { id: 46, name_th: "ขนุน", name_en: "Jackfruit", desc_th: "ผลใหญ่ที่สุดในโลก เนื้อสีเหลืองหอมหวาน", desc_en: "Largest fruit in the world, yellow sweet flesh." },
+            { id: 47, name_th: "ขี้เหล็ก", name_en: "Cassod Tree", desc_th: "ใบและดอกตูมทำแกงขี้เหล็ก ช่วยให้นอนหลับ", desc_en: "Leaves/buds used in curry, aids sleep." },
+            { id: 48, name_th: "นนทรี", name_en: "Copper Pod", desc_th: "ดอกสีเหลือง ปลูกเป็นไม้ประดับทั่วไป", desc_en: "Yellow flowers, common ornamental tree." },
+            { id: 49, name_th: "น้อยหน่า", name_en: "Sugar Apple", desc_th: "ผลผิวขรุขระ เนื้อหวานเม็ดดำ", desc_en: "Bumpy skin, sweet flesh, black seeds." },
+            { id: 50, name_th: "นางพญาเสือโคร่ง", name_en: "Wild Himalayan Cherry", desc_th: "ดอกสีชมพู คล้ายซากุระ", desc_en: "Pink flowers, resembles Cherry Blossom." },
+            { id: 51, name_th: "จันทน์กะพ้อ", name_en: "Vatica Diospyroides", desc_th: "กลิ่นหอมแรง หายาก", desc_en: "Strong fragrance, rare." },
+            { id: 52, name_th: "จำปี", name_en: "White Champaca", desc_th: "ดอกสีขาวนวล กลีบยาว กลิ่นหอม", desc_en: "Creamy white flowers, long petals, fragrant." },
+            { id: 53, name_th: "ทองกวาว", name_en: "Bastard Teak", desc_th: "ดอกสีแสดแดง รูปร่างแปลกตา", desc_en: "Orange-red flowers, unique shape." },
+            { id: 54, name_th: "ประดู่", name_en: "Burma Padauk", desc_th: "ดอกสีเหลือง หอม บานพร้อมกันแล้วร่วง", desc_en: "Yellow fragrant flowers, bloom and fall together." },
+            { id: 55, name_th: "ปีบ", name_en: "Cork Tree", desc_th: "ดอกสีขาว ทรงแตร กลิ่นหอม", desc_en: "White trumpet-shaped flowers, fragrant." },
+            { id: 56, name_th: "ราชพฤกษ์", name_en: "Golden Shower", desc_th: "ดอกสีเหลืองเป็นพวงระย้า", desc_en: "Yellow flowers in pendulous clusters." },
+            { id: 57, name_th: "หูกวาง", name_en: "Sea Almond", desc_th: "ใบใหญ่ ให้ร่มเงาดี ผลกินเมล็ดในได้", desc_en: "Large leaves, good shade, edible kernel." },
+            { id: 58, name_th: "สำโรง", name_en: "Bastard Poontree", desc_th: "ผลสีแดงสดเมื่อสุก เมล็ดกินได้", desc_en: "Bright red fruit when ripe, edible seeds." },
+            { id: 59, name_th: "แสลงใจ", name_en: "Strychnine Tree", desc_th: "ผลสุกสีส้ม เมล็ดมีพิษ", desc_en: "Orange ripe fruit, poisonous seeds." },
+            { id: 60, name_th: "แมคาเดเมีย", name_en: "Macadamia", desc_th: "ถั่วเปลือกแข็ง ราคาแพง รสมัน", desc_en: "Hard shell nut, expensive, rich taste." }
+        ];
+
+        // --- State ---
+        let currentLang = 'TH';
+        let currentState = 'MENU'; // MENU, PLAYING, RESULT
+        let currentMode = 'classic'; // classic, hard, timeAttack
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let timerInterval = null;
+        let seconds = 0;
+        let isLock = false;
+
+        // --- DOM Elements ---
+        const mainMenu = document.getElementById('mainMenu');
+        const gameScreen = document.getElementById('gameScreen');
+        const gameGrid = document.getElementById('gameGrid');
+        const resultModal = document.getElementById('resultModal');
+        const timerEl = document.getElementById('timer');
+        const moveCounterEl = document.getElementById('moveCounter');
+
+        // --- Localization Text ---
+        const uiText = {
+            TH: {
+                subtitle: "เกมจับคู่ไม้ยืนต้น",
+                modeClassic: "คลาสสิก",
+                descClassic: "8 คู่ • เล่นสบายๆ",
+                modeHard: "ท้าทาย",
+                descHard: "12 คู่ • ทดสอบความจำ",
+                modeTime: "แข่งกับเวลา",
+                descTime: "8 คู่ • เวลา 60 วินาที",
+                back: "กลับเมนูหลัก",
+                time: "เวลา",
+                moves: "จำนวนครั้ง",
+                winTitle: "ยินดีด้วย! คุณชนะแล้ว",
+                loseTitle: "เวลาหมด!",
+                winDesc: "คุณคือนักพฤกษศาสตร์ตัวจริง!",
+                loseDesc: "พยายามใหม่อีกครั้งนะ",
+                playAgain: "เล่นอีกครั้ง",
+                menu: "เมนูหลัก"
+            },
+            EN: {
+                subtitle: "Thai Tree Matching Game",
+                modeClassic: "Classic",
+                descClassic: "8 Pairs • Relaxed",
+                modeHard: "Hard Challenge",
+                descHard: "12 Pairs • Brain Teaser",
+                modeTime: "Time Attack",
+                descTime: "8 Pairs • 60s Limit",
+                back: "Main Menu",
+                time: "Time",
+                moves: "Moves",
+                winTitle: "You Win!",
+                loseTitle: "Time's Up!",
+                winDesc: "You are a true botanist!",
+                loseDesc: "Try again next time.",
+                playAgain: "Play Again",
+                menu: "Main Menu"
+            }
+        };
+
+        // --- Functions ---
+
+        function showMenu() {
+            clearInterval(timerInterval);
+            currentState = 'MENU';
+
+            // UI Transitions
+            gameScreen.classList.add('opacity-0', 'pointer-events-none');
+            resultModal.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => resultModal.classList.add('hidden'), 300);
+
+            mainMenu.classList.remove('hidden');
+            setTimeout(() => mainMenu.classList.remove('opacity-0', 'pointer-events-none'), 50);
+        }
+
+        function startGame(mode) {
+            currentMode = mode;
+            currentState = 'PLAYING';
+
+            // UI Transitions
+            mainMenu.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => mainMenu.classList.add('hidden'), 500);
+
+            gameScreen.classList.remove('opacity-0', 'pointer-events-none');
+
+            initGameLogic();
+        }
+
+        function initGameLogic() {
+            // Reset State
+            matchedPairs = 0;
+            moves = 0;
+            flippedCards = [];
+            isLock = false;
+            updateMoveDisplay();
+
+            // Timer Setup
+            clearInterval(timerInterval);
+            if (currentMode === 'timeAttack') {
+                seconds = 60;
+            } else {
+                seconds = 0;
+            }
+            updateTimerDisplay();
+            timerInterval = setInterval(gameLoop, 1000);
+
+            // Settings based on mode
+            let pairCount = 8;
+            if (currentMode === 'hard') pairCount = 12;
+
+            // Grid Layout
+            gameGrid.className = 'grid w-full max-w-4xl gap-3 sm:gap-4 mx-auto';
+            if (currentMode === 'hard') {
+                // Mobile: 3 cols, Desktop: 6 cols
+                gameGrid.classList.add('grid-cols-3', 'md:grid-cols-6', 'auto-rows-[100px]', 'md:auto-rows-[140px]');
+                gameGrid.classList.remove('grid-cols-4', 'md:grid-cols-4');
+            } else {
+                // Classic/Time: 4 cols
+                gameGrid.classList.add('grid-cols-4', 'md:grid-cols-4', 'auto-rows-[110px]', 'md:auto-rows-[140px]');
+                gameGrid.classList.remove('grid-cols-3', 'md:grid-cols-6');
+            }
+
+            // Select Data
+            const shuffledFullData = [...fullTreeData].sort(() => Math.random() - 0.5);
+            const selectedTrees = shuffledFullData.slice(0, pairCount);
+
+            // Create Deck
+            let deck = [];
+            selectedTrees.forEach(tree => {
+                deck.push({ ...tree, type: 'name' });
+                deck.push({ ...tree, type: 'desc' });
+            });
+            deck.sort(() => Math.random() - 0.5);
+
+            // Render
+            gameGrid.innerHTML = '';
+            deck.forEach((item, index) => {
+                const card = createCard(item, index);
+                gameGrid.appendChild(card);
+                cards.push(card);
+            });
+
+            // Refresh text
+            updateLanguage();
+        }
+
+        function createCard(data, index) {
+            const container = document.createElement('div');
+            container.className = 'group w-full h-full cursor-pointer perspective-1000 relative';
+            container.dataset.id = data.id;
+            container.dataset.type = data.type;
+
+            const cardInner = document.createElement('div');
+            cardInner.className = 'relative w-full h-full duration-500 transform-style-3d shadow rounded-xl transition-all hover:-translate-y-1';
+
+            // Front (Hidden)
+            const front = document.createElement('div');
+            front.className = 'absolute w-full h-full bg-leaf-600 rounded-xl backface-hidden flex items-center justify-center border-4 border-white overflow-hidden bg-[url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc4JyBoZWlnaHQ9JzgnPgo8cmVjdCB3aWR0aD0nOCcgaGVpZ2h0RmwnOCcgZmlsbD0nIzI3NjMyNCcvPgo8cGF0aCBkPSdNMCAwTDggOFpNOCAwTDAgOFonIHN0cm9rZT0nIzMzN2E0MCcgc3Ryb2tlLXdpZHRoPScxJy8+Cjwvc3ZnPg==")]';
+            front.innerHTML = `
+                <div class="bg-white/20 p-2 rounded-full">
+                    <span class="text-2xl">🌱</span>
+                </div>
+            `;
+
+            // Back (Revealed)
+            const back = document.createElement('div');
+            back.className = 'absolute w-full h-full bg-white rounded-xl backface-hidden rotate-y-180 flex items-center justify-center border-2 border-leaf-200 p-2 text-center select-none shadow-inner';
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'font-bold text-xs md:text-sm text-earth-800 leading-tight';
+            textSpan.dataset.th = data.type === 'name' ? data.name_th : data.desc_th;
+            textSpan.dataset.en = data.type === 'name' ? data.name_en : data.desc_en;
+            textSpan.innerText = currentLang === 'TH' ? textSpan.dataset.th : textSpan.dataset.en;
+
+            // Small icon indicator
+            const iconType = data.type === 'name' ? '🏷️' : '📝';
+            back.innerHTML = `<div class="absolute top-1 right-1 opacity-20 text-[10px]">${iconType}</div>`;
+            back.appendChild(textSpan);
+
+            cardInner.appendChild(front);
+            cardInner.appendChild(back);
+            container.appendChild(cardInner);
+
+            container.addEventListener('click', () => flipCard(cardInner));
+
+            return container;
+        }
+
+        function flipCard(cardInner) {
+            if (isLock || currentState !== 'PLAYING') return;
+            if (cardInner.classList.contains('rotate-y-180')) return;
+            if (cardInner.parentElement.classList.contains('matched')) return;
+
+            cardInner.classList.add('rotate-y-180');
+            flippedCards.push(cardInner);
+
+            if (flippedCards.length === 2) {
+                isLock = true;
+                moves++;
+                updateMoveDisplay();
+                checkForMatch();
+            }
+        }
+
+        function checkForMatch() {
+            const [c1, c2] = flippedCards;
+            const p1 = c1.parentElement;
+            const p2 = c2.parentElement;
+
+            const isMatch = (p1.dataset.id === p2.dataset.id) && (p1.dataset.type !== p2.dataset.type);
+
+            if (isMatch) {
+                setTimeout(() => {
+                    // Match visual
+                    c1.parentElement.classList.add('matched', 'scale-95', 'opacity-80');
+                    c2.parentElement.classList.add('matched', 'scale-95', 'opacity-80');
+                    c1.querySelector('div:last-child').classList.replace('border-leaf-200', 'border-yellow-400');
+                    c1.querySelector('div:last-child').classList.add('bg-yellow-50');
+                    c2.querySelector('div:last-child').classList.replace('border-leaf-200', 'border-yellow-400');
+                    c2.querySelector('div:last-child').classList.add('bg-yellow-50');
+
+                    matchedPairs++;
+                    flippedCards = [];
+                    isLock = false;
+
+                    const targetPairs = currentMode === 'hard' ? 12 : 8;
+                    if (matchedPairs === targetPairs) {
+                        endGame(true);
+                    }
+                }, 400);
+            } else {
+                setTimeout(() => {
+                    // Shake visual
+                    p1.classList.add('animate-shake');
+                    p2.classList.add('animate-shake');
+                    c1.querySelector('div:last-child').classList.add('bg-red-50');
+                    c2.querySelector('div:last-child').classList.add('bg-red-50');
+
+                    setTimeout(() => {
+                        c1.classList.remove('rotate-y-180');
+                        c2.classList.remove('rotate-y-180');
+                        p1.classList.remove('animate-shake');
+                        p2.classList.remove('animate-shake');
+                        c1.querySelector('div:last-child').classList.remove('bg-red-50');
+                        c2.querySelector('div:last-child').classList.remove('bg-red-50');
+                        flippedCards = [];
+                        isLock = false;
+                    }, 600);
+                }, 600);
+            }
+        }
+
+        function gameLoop() {
+            if (currentMode === 'timeAttack') {
+                seconds--;
+                if (seconds <= 0) {
+                    seconds = 0;
+                    updateTimerDisplay();
+                    endGame(false); // Time limit reached
+                }
+            } else {
+                seconds++;
+            }
+            updateTimerDisplay();
+        }
+
+        function endGame(win) {
+            clearInterval(timerInterval);
+            currentState = 'RESULT';
+
+            setTimeout(() => {
+                const t = uiText[currentLang];
+
+                document.getElementById('modalTitle').innerText = win ? t.winTitle : t.loseTitle;
+                document.getElementById('modalDesc').innerText = win ? t.winDesc : t.loseDesc;
+                document.getElementById('resultIcon').innerText = win ? '🏆' : '⏰';
+                document.getElementById('resultIcon').className = `w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4 text-5xl shadow-inner ${win ? 'bg-leaf-50 text-yellow-500' : 'bg-red-50 text-red-500'}`;
+
+                document.getElementById('finalTime').innerText = timerEl.innerText;
+                document.getElementById('finalMoves').innerText = moveCounterEl.innerText;
+
+                resultModal.classList.remove('hidden');
+                setTimeout(() => {
+                    resultModal.classList.remove('opacity-0', 'pointer-events-none');
+                }, 50);
+            }, 500);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            timerEl.innerText = `${m}:${s}`;
+            if (currentMode === 'timeAttack' && seconds <= 10) {
+                timerEl.classList.add('text-red-600', 'animate-pulse');
+            } else {
+                timerEl.classList.remove('text-red-600', 'animate-pulse');
+            }
+        }
+
+        function updateMoveDisplay() {
+            moveCounterEl.innerText = moves;
+        }
+
+        function updateLanguage() {
+            // Static text
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.dataset.key;
+                if (uiText[currentLang][key]) {
+                    el.innerText = uiText[currentLang][key];
+                }
+            });
+
+            // Buttons/Status
+            document.getElementById('langToggle').querySelector('span').innerText = currentLang === 'TH' ? 'EN' : 'TH';
+
+            // Cards (if game active)
+            document.querySelectorAll('#gameGrid .group span').forEach(span => {
+                span.innerText = currentLang === 'TH' ? span.dataset.th : span.dataset.en;
+            });
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('langToggle').addEventListener('click', () => {
+            currentLang = currentLang === 'TH' ? 'EN' : 'TH';
+            updateLanguage();
+        });
+
+        document.getElementById('btnPlayAgain').addEventListener('click', () => {
+            resultModal.classList.add('opacity-0');
+            setTimeout(() => {
+                resultModal.classList.add('hidden', 'pointer-events-none');
+                startGame(currentMode);
+            }, 300);
+        });
+
+        // Initialize Menu
+        updateLanguage();
+        showMenu();
+
+    </script>
+</body>
+
+</html>
